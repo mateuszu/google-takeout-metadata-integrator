@@ -12,7 +12,7 @@ function Get-Field($Json, [string[]]$Names) {
 
 function ConvertTo-ExifDate([string]$UnixTime) {
     if ([string]::IsNullOrWhiteSpace($UnixTime)) { return $null }
-    [DateTimeOffset]::FromUnixTimeSeconds([int64]$UnixTime).ToString('yyyy:MM:dd HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture)
+    [DateTimeOffset]::FromUnixTimeSeconds([int64]$UnixTime).ToString("yyyy:MM:dd HH:mm:ss'+00:00'", [Globalization.CultureInfo]::InvariantCulture)
 }
 
 # Takeout names a sidecar "photo.jpg.supplemental-metadata.json" and may cut it short.
@@ -59,10 +59,10 @@ function Get-ExifToolArguments($Media, $Json) {
         if ($Media.Extension -match '^\.(mov|mp4)$') { "-TrackCreateDate=$taken" }
     }
     if ($created) {
-        "-XMP:CreateDate=$created+00:00"
-        "-FileCreateDate=$created+00:00"
+        "-XMP:CreateDate=$created"
+        "-FileCreateDate=$created"
     }
-    if ($modified) { "-FileModifyDate=$modified+00:00" }
+    if ($modified) { "-FileModifyDate=$modified" }
 
     $description = Get-Field $Json 'description'
     if ($description) {

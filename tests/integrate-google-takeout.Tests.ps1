@@ -5,6 +5,12 @@ BeforeAll {
     $script:utf8 = New-Object System.Text.UTF8Encoding $false
     $script:tinyJpeg = [Convert]::FromBase64String('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=')
 
+    $script:tinyMp4 = [Convert]::FromBase64String('AAAAGGZ0eXBpc29tAAACAGlzb21tcDQxAAAAdG1vb3YAAABsbXZoZAAAAAAAAAAAAAAAAAAAA+gAAAPoAAEAAAEAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAQbWRhdAAAAAAAAAAA')
+
+    function Add-Video([string]$Name) {
+        [IO.File]::WriteAllBytes((Join-Path $folder $Name), $tinyMp4)
+    }
+
     function Add-Photo([string]$Name) {
         $file = Join-Path $folder $Name
         New-Item -ItemType Directory -Force -Path (Split-Path $file -Parent) | Out-Null
@@ -29,6 +35,7 @@ BeforeAll {
     }
 
     function Invoke-Integration([string]$DeleteAnswer = 'no') {
+        $ErrorActionPreference = 'Continue'
         ($folder, $DeleteAnswer | & $shell -NoProfile -ExecutionPolicy Bypass -File $scriptPath 2>&1) -join "`n"
     }
 
@@ -60,6 +67,14 @@ Describe 'integrate-google-takeout' {
             Add-Sidecar 'a.jpg.supplemental-metadata.json'
             Invoke-Integration
             Read-Tag 'a.jpg' 'DateTimeOriginal' | Should -Be '2017:07:14 02:40:00'
+        }
+
+        It 'writes the date a video was taken in UTC' {
+            Add-Video 'a.mp4'
+            Add-Sidecar 'a.mp4.supplemental-metadata.json'
+            Invoke-Integration
+            Read-Tag 'a.mp4' 'UserData:DateTimeOriginal' | Should -Be '2017:07:14 02:40:00+00:00'
+            Read-Tag 'a.mp4' 'QuickTime:CreateDate' | Should -Be '2017:07:14 02:40:00'
         }
 
         It 'processes photos in subfolders' {
