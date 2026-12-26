@@ -92,8 +92,8 @@ Describe 'integrate-google-takeout' {
             (Get-FileInFolder 'a.jpg').CreationTimeUtc | Should -Be ([datetime]'2017-07-14 02:40:00')
         }
 
-        It 'keeps line breaks, backslashes and Polish letters in a description' {
-            $description = "Za$([char]0x17C)$([char]0xF3)$([char]0x142)$([char]0x107)`nC:\new"
+        It 'keeps line breaks, special characters and Polish letters in a description' {
+            $description = "Za$([char]0x17C)$([char]0xF3)$([char]0x142)$([char]0x107) `"5`$`" a@b &lt; #1`nC:\new"
             Add-Photo 'a.jpg'
             Add-Sidecar 'a.jpg.supplemental-metadata.json' -Extra @{ description = $description }
             Invoke-Integration
@@ -142,6 +142,15 @@ Describe 'integrate-google-takeout' {
             Invoke-Integration
             Read-Tag 'a.jpeg' 'DateTimeOriginal' | Should -Be '2017:07:14 02:40:00'
         }
+    }
+
+    It 'passes over folders without any JSON' {
+        Add-Photo 'Empty/a.jpg'
+        Add-Photo 'b.jpg'
+        Add-Sidecar 'b.jpg.supplemental-metadata.json'
+        $output = Invoke-Integration
+        $output | Should -Match 'Integrated metadata into 1 files'
+        $output | Should -Not -Match 'cannot be found'
     }
 
     Context 'deleting sidecars' {
